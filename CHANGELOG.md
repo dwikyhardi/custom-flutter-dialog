@@ -1,6 +1,7 @@
 ## [2.0.1] - 1 January 2027
 
 - Keep dialogs marked `dismissable: false` open on Back, whether set on the dialog or passed to `show()`. A blocked Back no longer runs `onDismiss` or `onCancel`.
+- Ignore background taps when `dismissable: false` is passed only to `show()` on `DAlertDialog`, `DialogBackground` or `ZoomDialog`.
 - Add `barrierDismissible` to `DialogUtils` to control barrier taps separately from Back. Dialog extensions using `barrierDismissible: false` still close on Back.
 
 ## [2.0.0] - 18 November 2026

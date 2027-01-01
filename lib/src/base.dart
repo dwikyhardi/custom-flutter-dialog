@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:d_dialog/src/dismiss_scope.dart';
 import 'package:d_dialog/src/transition.dart';
 import 'package:d_dialog/src/utils.dart';
 import 'package:d_dialog/src/zoom_widget/zoom_widget.dart';
@@ -229,10 +230,12 @@ class ZoomDialog extends DialogBackground {
 
   @override
   Widget build(BuildContext context) {
+    final bool canDismiss = DialogDismissScope.of(context);
     return DialogBackground(
       key: key,
       dialog: Zoom(
         onTap: () {
+          if (!canDismiss) return;
           Navigator.pop(context);
           if (onDismiss != null) onDismiss!();
         },
@@ -306,17 +309,19 @@ class DialogBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool canDismiss =
+        (dismissable ?? true) && DialogDismissScope.of(context);
     return Material(
       type: MaterialType.canvas,
       color: Colors.transparent,
       child: PopScope(
-        canPop: dismissable ?? true,
+        canPop: canDismiss,
         child: Stack(
           clipBehavior: Clip.antiAlias,
           alignment: Alignment.center,
           children: <Widget>[
             GestureDetector(
-              onTap: dismissable ?? true
+              onTap: canDismiss
                   ? () {
                       if (onDismiss != null) {
                         onDismiss!();

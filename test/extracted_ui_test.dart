@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:d_dialog/d_dialog.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -164,7 +165,7 @@ void main() {
     });
   });
 
-  group('Back on non-dismissable dialogs', () {
+  group('Non-dismissable dialogs', () {
     Future<void> pressBack(WidgetTester tester) async {
       await tester.binding.handlePopRoute();
       await tester.pump();
@@ -236,6 +237,50 @@ void main() {
         expect(find.text('Host page'), findsOneWidget);
       }
     });
+
+    final backgrounds = <String, DialogBackground Function(VoidCallback)>{
+      'DAlertDialog': (onDismiss) =>
+          DAlertDialog(blur: 2, onDismiss: onDismiss, actions: [_doneButton()]),
+      'DialogBackground': (onDismiss) => DialogBackground(
+        blur: 2,
+        onDismiss: onDismiss,
+        dialog: Center(child: _doneButton()),
+      ),
+      'ZoomDialog': (onDismiss) =>
+          ZoomDialog(onDismiss: onDismiss, child: const Text('Done')),
+    };
+
+    for (final entry in backgrounds.entries) {
+      for (final dismissable in [false, true]) {
+        testWidgets('${entry.key}.show(dismissable: $dismissable) '
+            '${dismissable ? 'closes' : 'stays open'} on a background tap', (
+          tester,
+        ) async {
+          final host = await _pumpHost(tester);
+          var dismissed = 0;
+          unawaited(
+            entry
+                .value(() => dismissed++)
+                .show<void>(host, dismissable: dismissable),
+          );
+          await tester.pumpAndSettle();
+          await tester.tapAt(const Offset(5, 5));
+          // ZoomDialog waits for a possible double tap first.
+          await tester.pump(kDoubleTapTimeout);
+          await tester.pumpAndSettle();
+          expect(
+            find.text('Done'),
+            dismissable ? findsNothing : findsOneWidget,
+          );
+          expect(dismissed, dismissable ? 1 : 0);
+          expect(tester.takeException(), isNull);
+          if (!dismissable) Navigator.pop(host);
+          await tester.pumpAndSettle();
+          expect(find.text('Done'), findsNothing);
+          expect(find.text('Host page'), findsOneWidget);
+        });
+      }
+    }
 
     testWidgets('barrierDismissible: false still allows Back', (tester) async {
       final host = await _pumpHost(tester);

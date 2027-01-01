@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:d_dialog/src/dismiss_scope.dart';
 import 'package:d_dialog/src/transition.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,7 +36,10 @@ class DialogUtils {
     routeSettings: routeSettings,
     pageBuilder: (context, animation, secondaryAnimation) => PopScope(
       canPop: dismissable ?? true,
-      child: (useSafeArea ?? true) ? SafeArea(child: child) : child,
+      child: DialogDismissScope(
+        dismissable: dismissable ?? true,
+        child: (useSafeArea ?? true) ? SafeArea(child: child) : child,
+      ),
     ),
     barrierColor: barrierColor ?? const Color(0x00ffffff),
     barrierDismissible: barrierDismissible ?? dismissable ?? true,

@@ -331,46 +331,53 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('progress dialogs without blur, dismissable: $dismissable, '
-          'handle background taps', (tester) async {
-        final host = await _pumpHost(tester);
-        final calls = <String>[];
-        final progress = ProgressDialog(
-          host,
-          message: const Text('Progress'),
-          dismissable: dismissable,
-          onDismiss: () => calls.add('dismiss'),
-          onCancel: () => calls.add('cancel'),
-        );
-        final custom = CustomProgressDialog(
-          host,
-          loadingWidget: const Text('Progress'),
-          dismissable: dismissable,
-          onDismiss: () => calls.add('dismiss'),
-        );
-        for (final (show, dismiss, expected) in [
-          (progress.show, progress.dismiss, ['dismiss', 'cancel']),
-          (custom.show, custom.dismiss, ['dismiss']),
-        ]) {
-          calls.clear();
-          show();
-          await tester.pump();
-          await tester.pump(_transition);
-          await tester.tapAt(const Offset(5, 5));
-          await tester.pump();
-          await tester.pump(_transition);
-          expect(
-            find.text('Progress'),
-            dismissable ? findsNothing : findsOneWidget,
+      for (final blur in [null, 2.0]) {
+        final closes = dismissable && blur != null;
+        testWidgets('progress dialogs, blur: $blur, dismissable: $dismissable, '
+            '${closes ? 'close' : 'stay open'} on background taps', (
+          tester,
+        ) async {
+          final host = await _pumpHost(tester);
+          final calls = <String>[];
+          final progress = ProgressDialog(
+            host,
+            message: const Text('Progress'),
+            blur: blur,
+            dismissable: dismissable,
+            onDismiss: () => calls.add('dismiss'),
+            onCancel: () => calls.add('cancel'),
           );
-          expect(calls, dismissable ? expected : isEmpty);
-          // Safe to call even after the user closed the dialog.
-          dismiss();
-          await tester.pumpAndSettle();
-          expect(find.text('Progress'), findsNothing);
-          expect(find.text('Host page'), findsOneWidget);
-        }
-      });
+          final custom = CustomProgressDialog(
+            host,
+            loadingWidget: const Text('Progress'),
+            blur: blur,
+            dismissable: dismissable,
+            onDismiss: () => calls.add('dismiss'),
+          );
+          for (final (show, dismiss, expected) in [
+            (progress.show, progress.dismiss, ['dismiss', 'cancel']),
+            (custom.show, custom.dismiss, ['dismiss']),
+          ]) {
+            calls.clear();
+            show();
+            await tester.pump();
+            await tester.pump(_transition);
+            await tester.tapAt(const Offset(5, 5));
+            await tester.pump();
+            await tester.pump(_transition);
+            expect(
+              find.text('Progress'),
+              closes ? findsNothing : findsOneWidget,
+            );
+            expect(calls, closes ? expected : isEmpty);
+            // Safe to call even after the user closed the dialog.
+            dismiss();
+            await tester.pumpAndSettle();
+            expect(find.text('Progress'), findsNothing);
+            expect(find.text('Host page'), findsOneWidget);
+          }
+        });
+      }
     }
 
     testWidgets('barrierDismissible: false still allows Back', (tester) async {

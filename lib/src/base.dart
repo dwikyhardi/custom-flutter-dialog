@@ -311,6 +311,9 @@ class DialogBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool canDismiss =
         (dismissable ?? true) && DialogDismissScope.of(context);
+    final bool hasBlur = (blur ?? 0) >= 1;
+    final bool closeOnTap =
+        canDismiss && (hasBlur || !IgnoreUnblurredTaps.of(context));
     return Material(
       type: MaterialType.canvas,
       color: Colors.transparent,
@@ -323,7 +326,7 @@ class DialogBackground extends StatelessWidget {
             GestureDetector(
               // Without blur the background is empty and would not be hit.
               behavior: HitTestBehavior.opaque,
-              onTap: canDismiss
+              onTap: closeOnTap
                   ? () {
                       if (onDismiss != null) {
                         onDismiss!();
@@ -331,7 +334,7 @@ class DialogBackground extends StatelessWidget {
                       Navigator.pop(context);
                     }
                   : () {},
-              child: (blur ?? 0) < 1
+              child: !hasBlur
                   ? Container()
                   : TweenAnimationBuilder(
                       tween: Tween<double>(begin: 0.1, end: blur ?? 0),

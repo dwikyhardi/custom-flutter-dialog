@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:d_dialog/d_dialog.dart';
+import 'package:d_dialog/src/dismiss_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -137,7 +138,7 @@ class ProgressDialog implements _ProgressDialog {
       await DialogUtils(
         dismissable: dismissable,
         barrierColor: backgroundColor ?? Colors.black.withValues(alpha: .5),
-        child: _progressDialogWidget,
+        child: IgnoreUnblurredTaps(child: _progressDialogWidget),
         dialogTransitionType: dialogTransitionType,
         transitionDuration: transitionDuration,
         useSafeArea: useSafeArea,
@@ -468,7 +469,7 @@ class CustomProgressDialog implements _CustomProgressDialog {
       await DialogUtils(
         dismissable: dismissable,
         barrierColor: backgroundColor,
-        child: _progressDialogWidget,
+        child: IgnoreUnblurredTaps(child: _progressDialogWidget),
         dialogTransitionType: dialogTransitionType,
         transitionDuration: transitionDuration,
         useSafeArea: useSafeArea,

@@ -311,12 +311,6 @@ class DialogBackground extends StatelessWidget {
       color: Colors.transparent,
       child: PopScope(
         canPop: dismissable ?? true,
-        onPopInvokedWithResult: (didPop, _) {
-          if (didPop) return;
-          if (onDismiss != null) onDismiss!();
-
-          Navigator.pop(context);
-        },
         child: Stack(
           clipBehavior: Clip.antiAlias,
           alignment: Alignment.center,

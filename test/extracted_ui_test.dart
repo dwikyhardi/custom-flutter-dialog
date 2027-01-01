@@ -164,6 +164,94 @@ void main() {
     });
   });
 
+  group('Back on non-dismissable dialogs', () {
+    Future<void> pressBack(WidgetTester tester) async {
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(_transition);
+    }
+
+    final dialogs = <String, Future<String?> Function(BuildContext)>{
+      'DAlertDialog(dismissable: false)': (context) => DAlertDialog(
+        dismissable: false,
+        actions: [_doneButton()],
+      ).show<String>(context),
+      'DAlertDialog.show(dismissable: false)': (context) =>
+          DAlertDialog(actions: [_doneButton()])
+              .show<String>(context, dismissable: false),
+      'DDialog.show(dismissable: false)': (context) =>
+          DDialog(actions: [_doneButton()])
+              .show<String>(context, dismissable: false),
+      'DialogUtils(dismissable: false)': (context) => DialogUtils(
+        dismissable: false,
+        child: Center(child: _doneButton()),
+      ).show<String>(context),
+    };
+
+    for (final entry in dialogs.entries) {
+      testWidgets('${entry.key} stays open and can still be popped', (
+        tester,
+      ) async {
+        final host = await _pumpHost(tester);
+        final result = entry.value(host);
+        await tester.pumpAndSettle();
+        await pressBack(tester);
+        expect(find.text('Done'), findsOneWidget);
+        await _finishRoute(tester);
+        expect(await result, 'done');
+      });
+    }
+
+    testWidgets('progress dialogs stay open without running callbacks', (
+      tester,
+    ) async {
+      final host = await _pumpHost(tester);
+      var callbacks = 0;
+      final progress = ProgressDialog(
+        host,
+        message: const Text('Progress'),
+        dismissable: false,
+        onDismiss: () => callbacks++,
+        onCancel: () => callbacks++,
+      );
+      final custom = CustomProgressDialog(
+        host,
+        loadingWidget: const Text('Progress'),
+        dismissable: false,
+        onDismiss: () => callbacks++,
+      );
+      for (final (show, dismiss) in [
+        (progress.show, progress.dismiss),
+        (custom.show, custom.dismiss),
+      ]) {
+        show();
+        await tester.pump();
+        await tester.pump(_transition);
+        await pressBack(tester);
+        expect(find.text('Progress'), findsOneWidget);
+        expect(callbacks, 0);
+        dismiss();
+        await tester.pumpAndSettle();
+        expect(find.text('Progress'), findsNothing);
+        expect(find.text('Host page'), findsOneWidget);
+      }
+    });
+
+    testWidgets('barrierDismissible: false still allows Back', (tester) async {
+      final host = await _pumpHost(tester);
+      final result = const AlertDialog(content: Text('Go back'))
+          .show<void>(host, barrierDismissible: false);
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Go back'), findsOneWidget);
+      await pressBack(tester);
+      await result;
+      expect(find.text('Go back'), findsNothing);
+      expect(find.text('Host page'), findsOneWidget);
+    });
+  });
+
   group('ProgressDialog', () {
     testWidgets('inherits modern dialog styles and localizes cancel', (
       tester,

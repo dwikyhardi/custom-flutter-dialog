@@ -3,7 +3,12 @@ import 'package:d_dialog/src/transition.dart';
 import 'package:material_ui/material_ui.dart';
 
 class DialogUtils {
+  ///Whether the user can close the dialog with the barrier or the Back button.
   final bool? dismissable;
+
+  ///Whether tapping the barrier closes the dialog, without affecting Back.
+  ///Defaults to [dismissable].
+  final bool? barrierDismissible;
   final Widget child;
   final DialogTransitionType? dialogTransitionType;
   final Color? barrierColor;
@@ -17,6 +22,7 @@ class DialogUtils {
     this.useSafeArea,
     this.barrierColor,
     this.dismissable,
+    this.barrierDismissible,
     this.dialogTransitionType,
     this.routeSettings,
     this.transitionDuration,
@@ -27,10 +33,12 @@ class DialogUtils {
   Future<T?> show<T>(BuildContext context) => showGeneralDialog<T>(
     context: context,
     routeSettings: routeSettings,
-    pageBuilder: (context, animation, secondaryAnimation) =>
-        (useSafeArea ?? true) ? SafeArea(child: child) : child,
+    pageBuilder: (context, animation, secondaryAnimation) => PopScope(
+      canPop: dismissable ?? true,
+      child: (useSafeArea ?? true) ? SafeArea(child: child) : child,
+    ),
     barrierColor: barrierColor ?? const Color(0x00ffffff),
-    barrierDismissible: dismissable ?? true,
+    barrierDismissible: barrierDismissible ?? dismissable ?? true,
     barrierLabel:
         Localizations.of<MaterialLocalizations>(
           context,

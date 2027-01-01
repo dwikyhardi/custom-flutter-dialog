@@ -35,7 +35,7 @@ extension AlertDialogShow on AlertDialog {
   }) => DialogUtils(
     barrierColor: barrierColor ?? Colors.black.withValues(alpha: .5),
     child: this,
-    dismissable: barrierDismissible,
+    barrierDismissible: barrierDismissible,
     dialogTransitionType: dialogTransitionType,
     routeSettings: routeSettings,
     useRootNavigator: useRootNavigator,
@@ -56,7 +56,7 @@ extension SimpleDialogShow on SimpleDialog {
   }) => DialogUtils(
     barrierColor: barrierColor ?? Colors.black.withValues(alpha: .5),
     child: this,
-    dismissable: barrierDismissible,
+    barrierDismissible: barrierDismissible,
     dialogTransitionType: dialogTransitionType,
     routeSettings: routeSettings,
     useRootNavigator: useRootNavigator,

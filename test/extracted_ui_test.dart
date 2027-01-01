@@ -246,6 +246,12 @@ void main() {
         onDismiss: onDismiss,
         dialog: Center(child: _doneButton()),
       ),
+      'DAlertDialog without blur': (onDismiss) =>
+          DAlertDialog(onDismiss: onDismiss, actions: [_doneButton()]),
+      'DialogBackground without blur': (onDismiss) => DialogBackground(
+        onDismiss: onDismiss,
+        dialog: Center(child: _doneButton()),
+      ),
       'ZoomDialog': (onDismiss) =>
           ZoomDialog(onDismiss: onDismiss, child: const Text('Done')),
     };
@@ -280,6 +286,91 @@ void main() {
           expect(find.text('Host page'), findsOneWidget);
         });
       }
+    }
+
+    for (final dismissable in [false, true]) {
+      testWidgets('without blur, dismissable: $dismissable in the constructor '
+          'decides background taps and dialog taps are ignored', (
+        tester,
+      ) async {
+        final host = await _pumpHost(tester);
+        var dismissed = 0;
+        unawaited(
+          DAlertDialog(
+            dismissable: dismissable,
+            onDismiss: () => dismissed++,
+            title: const Text('Title'),
+            content: const Text('Content'),
+          ).show<void>(host),
+        );
+        await tester.pumpAndSettle();
+        final card = tester.getRect(find.byType(Card));
+        final cardPadding = card.topLeft + const Offset(10, 10);
+        for (final point in [
+          cardPadding,
+          tester.getCenter(find.text('Title')),
+          tester.getCenter(find.text('Content')),
+        ]) {
+          await tester.tapAt(point);
+          await tester.pumpAndSettle();
+          expect(find.text('Content'), findsOneWidget);
+          expect(dismissed, 0);
+        }
+
+        // A second tap while closing must not pop the host page.
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Content'),
+          dismissable ? findsNothing : findsOneWidget,
+        );
+        expect(dismissed, dismissable ? 1 : 0);
+        expect(find.text('Host page'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('progress dialogs without blur, dismissable: $dismissable, '
+          'handle background taps', (tester) async {
+        final host = await _pumpHost(tester);
+        final calls = <String>[];
+        final progress = ProgressDialog(
+          host,
+          message: const Text('Progress'),
+          dismissable: dismissable,
+          onDismiss: () => calls.add('dismiss'),
+          onCancel: () => calls.add('cancel'),
+        );
+        final custom = CustomProgressDialog(
+          host,
+          loadingWidget: const Text('Progress'),
+          dismissable: dismissable,
+          onDismiss: () => calls.add('dismiss'),
+        );
+        for (final (show, dismiss, expected) in [
+          (progress.show, progress.dismiss, ['dismiss', 'cancel']),
+          (custom.show, custom.dismiss, ['dismiss']),
+        ]) {
+          calls.clear();
+          show();
+          await tester.pump();
+          await tester.pump(_transition);
+          await tester.tapAt(const Offset(5, 5));
+          await tester.pump();
+          await tester.pump(_transition);
+          expect(
+            find.text('Progress'),
+            dismissable ? findsNothing : findsOneWidget,
+          );
+          expect(calls, dismissable ? expected : isEmpty);
+          // Safe to call even after the user closed the dialog.
+          dismiss();
+          await tester.pumpAndSettle();
+          expect(find.text('Progress'), findsNothing);
+          expect(find.text('Host page'), findsOneWidget);
+        }
+      });
     }
 
     testWidgets('barrierDismissible: false still allows Back', (tester) async {

@@ -321,6 +321,8 @@ class DialogBackground extends StatelessWidget {
           alignment: Alignment.center,
           children: <Widget>[
             GestureDetector(
+              // Without blur the background is empty and would not be hit.
+              behavior: HitTestBehavior.opaque,
               onTap: canDismiss
                   ? () {
                       if (onDismiss != null) {
